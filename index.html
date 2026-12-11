@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#9bbbd0">
+<title>Floating Castle — A World Above the Clouds</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#91b9d0}canvas{display:block;width:100%;height:100%;touch-action:none}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#8ebbd4,#d6e5e9);color:#183548;z-index:10;transition:opacity .8s}
+#loading.hide{opacity:0;pointer-events:none}.loadbox{text-align:center;letter-spacing:.14em;text-transform:uppercase;font-size:11px}.spinner{width:36px;height:36px;border:2px solid #ffffff70;border-top-color:#244e64;border-radius:50%;margin:0 auto 16px;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 1px 12px #102c3c80}
+.top{position:absolute;top:22px;left:24px}.eyebrow{font-size:9px;letter-spacing:.28em;text-transform:uppercase;opacity:.82}.top h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(24px,4vw,42px);letter-spacing:.02em;margin:5px 0 0}.subtitle{font-size:11px;letter-spacing:.12em;opacity:.8;margin-top:4px}
+#panel{pointer-events:auto;position:absolute;right:20px;top:20px;width:240px;max-height:calc(100% - 40px);overflow:auto;background:linear-gradient(145deg,#102d3cdb,#183b4bc9);border:1px solid #ffffff30;border-radius:14px;padding:14px;backdrop-filter:blur(16px);box-shadow:0 12px 45px #102a3a40;transition:transform .28s,opacity .28s}
+#panel.closed{transform:translateX(calc(100% + 28px));opacity:0;pointer-events:none}
+.panelhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.panelhead b{font-size:10px;letter-spacing:.2em;text-transform:uppercase;font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer} .tiny{border:1px solid #ffffff38;background:#ffffff12;border-radius:7px;padding:5px 8px;font-size:10px}
+.group{border-top:1px solid #ffffff20;padding-top:11px;margin-top:11px}.group label{display:flex;justify-content:space-between;font-size:11px;color:#e4eff2;margin-bottom:7px}.group output{opacity:.72;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#b8d5d5;height:16px}
+.toggle{display:flex;align-items:center;justify-content:space-between;font-size:11px;margin:9px 0}.toggle input{accent-color:#b8d5d5;width:15px;height:15px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:13px}.actions button{border:1px solid #ffffff38;background:#ffffff12;border-radius:8px;padding:8px 6px;font-size:10px}.actions button:active,.tiny:active{background:#ffffff30}
+#panelOpen{pointer-events:auto;position:absolute;right:20px;top:20px;display:none;background:#14384bd9;border:1px solid #ffffff45;border-radius:9px;padding:9px 12px;font-size:10px;backdrop-filter:blur(12px)}
+#panel.closed+#panelOpen{display:block}
+.bottom{position:absolute;left:24px;bottom:20px;font-size:10px;letter-spacing:.12em;opacity:.78}.hint{position:absolute;right:24px;bottom:20px;font-size:10px;opacity:.75;text-align:right}
+#caption{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-family:Georgia,serif;font-style:italic;font-size:13px;letter-spacing:.04em;white-space:nowrap;opacity:.85}
+@media(max-width:650px){.top{top:16px;left:16px}.top h1{font-size:27px}.subtitle{font-size:9px}#panel{right:12px;top:84px;width:210px;max-height:calc(100% - 145px)}#panelOpen{right:12px;top:84px}.bottom{left:16px;bottom:14px;font-size:8px}.hint{display:none}#caption{bottom:15px;font-size:11px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="loading"><div class="loadbox"><div class="spinner"></div>Raising the island from the clouds</div></div>
+<div id="hud">
+ <div class="top"><div class="eyebrow">A place beyond the horizon</div><h1>Floating Castle</h1><div class="subtitle">THE CITADEL OF THE HIGH SKY</div></div>
+ <div id="panel">
+  <div class="panelhead"><b>World controls</b><button class="tiny" id="closePanel" aria-label="Minimize controls">−</button></div>
+  <div class="group"><label>Time of day <output id="timeVal">Golden hour</output></label><input id="time" type="range" min="0" max="100" value="28"></div>
+  <div class="group"><label>Cloud cover <output id="cloudVal">72%</output></label><input id="clouds" type="range" min="0" max="100" value="72"></div>
+  <div class="group"><label>Wind <output id="windVal">Gentle</output></label><input id="wind" type="range" min="0" max="100" value="38"></div>
+  <div class="group"><label>Waterfall flow <output id="waterVal">100%</output></label><input id="water" type="range" min="0" max="150" value="100"></div>
+  <div class="group">
+   <div class="toggle"><span>Slow auto-orbit</span><input id="orbit" type="checkbox" checked></div>
+   <div class="toggle"><span>Atmospheric haze</span><input id="haze" type="checkbox" checked></div>
+   <div class="toggle"><span>Floating lanterns</span><input id="lanterns" type="checkbox" checked></div>
+  </div>
+  <div class="actions"><button id="reset">Reset view</button><button id="pause">Pause motion</button><button id="topView">Aerial view</button><button id="cinema">Cinematic view</button></div>
+ </div>
+ <button id="panelOpen">World controls +</button>
+ <div class="bottom">DRAG TO EXPLORE &nbsp;·&nbsp; SCROLL TO ZOOM</div><div id="caption">Where stone meets the endless sky</div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc5d8);scene.fog=new THREE.FogExp2(0xb9d2dc,.008);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,900);camera.position.set(64,43,72);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,16,0);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=22;controls.maxDistance=190;controls.maxPolarAngle=Math.PI*.49;controls.autoRotate=true;controls.autoRotateSpeed=.28;
+scene.add(new THREE.HemisphereLight(0xdff2ff,0x54664d,2.0));
+const sun=new THREE.DirectionalLight(0xffe0b0,3.2);sun.position.set(-55,90,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;sun.shadow.bias=-.00025;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x9dc9e8,1.2);fill.position.set(60,30,-55);scene.add(fill);
+const mat=(color,rough=.85,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const stone=mat(0xaaa99b),stoneLight=mat(0xc8c2ae),stoneDark=mat(0x686e6a),roofMat=mat(0x354e53,.75),roofLight=mat(0x526c68),gold=mat(0xc5a66b,.4,.55),grass=mat(0x668451),grassLight=mat(0x88a565),waterMat=new THREE.MeshStandardMaterial({color:0x9bd7e5,roughness:.18,metalness:.22,transparent:true,opacity:.78}),darkWindow=new THREE.MeshStandardMaterial({color:0x172c36,emissive:0x172c36,emissiveIntensity:.25});
+const island=new THREE.Group();scene.add(island);
+function noise(x,z){return Math.sin(x*.19+Math.sin(z*.13))*Math.cos(z*.17-x*.07)+.42*Math.sin(x*.47+z*.31)+.22*Math.cos(z*.62-x*.22)}
+function terrainHeight(x,z){const r=Math.sqrt(x*x+z*z);const edge=Math.max(0,1-r/34);return 12+edge*5+noise(x,z)*1.5+Math.exp(-((x+5)**2+(z+3)**2)/180)*5}
+const N=100,verts=[],colors=[],indices=[];const c1=new THREE.Color(0x4f6e47),c2=new THREE.Color(0x8a9a5b),c3=new THREE.Color(0x756d50);
+for(let iz=0;iz<=N;iz++)for(let ix=0;ix<=N;ix++){const x=(ix/N*2-1)*35,z=(iz/N*2-1)*35,r=Math.hypot(x,z),a=Math.atan2(z,x),edge=1-Math.pow(Math.min(r/38,1),5);const xx=x+Math.cos(a)*Math.max(0,r-28)*.1,zz=z+Math.sin(a)*Math.max(0,r-28)*.1;const y=terrainHeight(xx,zz)-Math.max(0,r-31)*.9;verts.push(x,y,z);const n=noise(x,z);const col=n>.4?c2:c1;const mix=Math.min(.65,Math.max(0,(y-14)/12));const cc=col.clone().lerp(c3,mix);colors.push(cc.r,cc.g,cc.b);}
+for(let iz=0;iz<N;iz++)for(let ix=0;ix<N;ix++){const a=iz*(N+1)+ix,b=a+1,c=a+N+1,d=c+1;indices.push(a,c,b,b,c,d)}
+const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));tg.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));tg.setIndex(indices);tg.computeVertexNormals();const terrain=new THREE.Mesh(tg,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));terrain.receiveShadow=true;terrain.castShadow=true;island.add(terrain);
+// Floating rock: layered, irregular tapered underside
+function rockLayer(y,rx,rz,depth,color,seed){const g=new THREE.CylinderGeometry(rx*.78,rx,depth,12,3);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),f=1+.09*Math.sin(i*2.4+seed)+.05*Math.cos(i*4.1+seed);p.setXYZ(i,x*f,p.getY(i),z*f)}g.computeVertexNormals();const m=new THREE.Mesh(g,mat(color));m.position.y=y;island.add(m);m.castShadow=true;m.receiveShadow=true}
+rockLayer(4,23,22,7,0x655f54,2);rockLayer(-2,18,17,9,0x514e49,4);rockLayer(-9,12,11,10,0x454b4a,6);rockLayer(-16,6,5,9,0x3b4445,8);
+for(let i=0;i<34;i++){const a=i*2.399,r=8+(i%7)*2.8,y=-4-(i%5)*4;const b=new THREE.Mesh(new THREE.DodecahedronGeometry(1.2+(i%3)*.7,0),mat(i%2?0x625d52:0x4d5350));b.position.set(Math.cos(a)*r,y,Math.sin(a)*r);b.rotation.set(a,a*.7,0);b.scale.set(1.3,.8,1);island.add(b);b.castShadow=true}
+// Castle foundations and architecture
+function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function cylinder(parent,rt,rb,h,material,x,y,z,seg=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function cone(parent,r,h,material,x,y,z,seg=8){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
+function tower(x,z,scale=1){const g=new THREE.Group();g.position.set(x,terrainHeight(x,z),z);island.add(g);const h=12*scale,r=3.1*scale;cylinder(g,r,r*1.08,h,stone,0,h/2,0,12);cylinder(g,r*1.06,r*1.06,.55*scale,stoneLight,0,h*.72,0,12);for(let j=0;j<8;j++){const a=j*Math.PI/4;box(g,.34*scale,1.4*scale,.25*scale,stoneDark,Math.cos(a)*r*.96,h*.57,Math.sin(a)*r*.96)}cylinder(g,r*1.1,r*.98,.5*scale,stoneLight,0,h,0,12);cone(g,r*1.28,6.5*scale,roofMat,0,h+3*scale,0,10);cone(g,.18*scale,1.8*scale,gold,0,h+6.7*scale,0,8);const win=box(g,.65*scale,1.25*scale,.12*scale,darkWindow,0,h*.48,r*1.01);win.position.z=r*1.01;for(let k=0;k<3;k++){const y=h*(.28+k*.2);const w=box(g,.65*scale,1.05*scale,.14*scale,darkWindow,0,y,r*1.02);w.position.z=r*1.02}return g}
+const baseY=terrainHeight(0,0);box(island,30,2.2,24,stoneDark,0,baseY+1,0);box(island,25,1.1,20,stoneLight,0,baseY+2.4,0);
+const keep=new THREE.Group();keep.position.set(0,baseY+3,0);island.add(keep);
+box(keep,17,17,15,stone,0,8.5,0);box(keep,18.2,1,16.2,stoneLight,0,16.8,0);box(keep,18,1.2,16,stoneDark,0,1,0);
+for(let y=4;y<15;y+=3){for(let x of [-6,0,6]){const w=box(keep,.8,1.5,.15,darkWindow,x,y,7.58);w.position.z=7.58}}
+for(let z of [-5,0,5]){const w=box(keep,.8,1.5,.15,darkWindow,8.58,8.5,z);w.rotation.y=Math.PI/2}
+box(keep,19,1.2,17,stoneLight,0,17.5,0);box(keep,11,3,10,stoneDark,0,19.4,0);box(keep,10,3,9,stoneLight,0,21,0);cone(keep,8.4,7,roofMat,0,26,0,4);
+tower(-11,-9,1.08);tower(11,-9,1.08);tower(-11,9,1.08);tower(11,9,1.08);tower(0,-12,.78);tower(0,12,.72);
+// Curtain walls and crenellations
+const wallY=baseY+7.1;box(island,21,7,1.2,stone,0,wallY,-10);box(island,21,7,1.2,stone,0,wallY,10);box(island,1.2,7,20,stone,-10,wallY,0);box(island,1.2,7,20,stone,10,wallY,0);
+for(let i=-9;i<=9;i+=2){box(island,.8,1,.9,stoneLight,i,wallY+4,-10);box(island,.8,1,.9,stoneLight,i,wallY+4,10);box(island,.9,1,.8,stoneLight,-10,wallY+4,i);box(island,.9,1,.8,stoneLight,10,wallY+4,i)}
+// Gatehouse and arched entrance
+box(island,6,7,3,stone,0,wallY,10.5);box(island,7,1,3.5,stoneLight,0,wallY+4,10.5);box(island,2.3,4.3,.3,darkWindow,0,wallY-1,12.05);
+box(island,7,.45,5,stoneDark,0,baseY+3.2,14);for(let i=0;i<5;i++)box(island,.22,.22,4,gold,-2+i,baseY+3.5,14);
+// Courtyard paths and garden beds
+const pathMat=mat(0xc1b89e);const path=new THREE.Mesh(new THREE.BoxGeometry(3,.18,22),pathMat);path.position.set(0,baseY+5,0);island.add(path);path.receiveShadow=true;
+for(let i=0;i<7;i++){const x=-7+i*2.3;const bed=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.25,.35,8),mat(i%2?0x536b43:0x65794b));bed.position.set(x,baseY+4.7,0);island.add(bed);const bush=new THREE.Mesh(new THREE.SphereGeometry(.9,8,6),grassLight);bush.position.set(x,baseY+5.4,0);bush.scale.y=.65;island.add(bush)}
+// Trees around the island
+const treeGroup=new THREE.Group();island.add(treeGroup);
+for(let i=0;i<42;i++){const a=i*2.399,r=14+Math.random()*15,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<12&&Math.abs(z)<12)continue;const y=terrainHeight(x,z);const trunk=cylinder(treeGroup,.18,.3,2.1,mat(0x69503a),x,y+1,z,6);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.35+Math.random()*1.1,1),mat(i%3?0x456e4c:0x6c8950));crown.position.set(x,y+2.8,z);crown.scale.set(1,1.15,1);crown.castShadow=true;treeGroup.add(crown)}
+// Waterfall curtains around the island rim
+const waterfallGroup=new THREE.Group();scene.add(waterfallGroup);const streams=[];
+for(let i=0;i<8;i++){const a=i*Math.PI/4+.18,r=27,x=Math.cos(a)*r,z=Math.sin(a)*r;const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(x,9,z),new THREE.Vector3(x*1.04,-1,z*1.04),new THREE.Vector3(x*1.12,-22,z*1.12),new THREE.Vector3(x*1.2,-35,z*1.2)]);const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,24,.34,5,false),waterMat);waterfallGroup.add(mesh);streams.push(mesh);
+ const mist=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xd8f6ff,size:.45,transparent:true,opacity:.45}));const arr=[];for(let j=0;j<180;j++){const t=Math.random();arr.push(x*(1+t*.2)+(Math.random()-.5)*2,8-t*40,z*(1+t*.2)+(Math.random()-.5)*2)}mist.geometry.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));waterfallGroup.add(mist);streams.push(mist)}
+// Sky clouds: layered, soft volumetric clusters
+const cloudGroup=new THREE.Group();scene.add(cloudGroup);const cloudMat=new THREE.MeshStandardMaterial({color:0xf2f7f4,roughness:1,transparent:true,opacity:.78,flatShading:true});
+const cloudClusters=[];for(let i=0;i<30;i++){const g=new THREE.Group();const a=i*2.4,r=48+Math.random()*43;g.position.set(Math.cos(a)*r,-7+Math.random()*16,Math.sin(a)*r);const count=5+Math.floor(Math.random()*7);for(let j=0;j<count;j++){const s=new THREE.Mesh(new THREE.IcosahedronGeometry(3+Math.random()*5,1),cloudMat);s.position.set((Math.random()-.5)*12,(Math.random()-.5)*5,(Math.random()-.5)*10);s.scale.y=.55+Math.random()*.3;g.add(s)}cloudGroup.add(g);cloudClusters.push(g)}
+// Distant cloud sea
+const cloudSea=new THREE.Group();scene.add(cloudSea);for(let i=0;i<95;i++){const a=i*2.399,r=85+Math.random()*75;const s=new THREE.Mesh(new THREE.IcosahedronGeometry(5+Math.random()*9,1),cloudMat);s.position.set(Math.cos(a)*r,-25+Math.random()*12,Math.sin(a)*r);s.scale.y=.5;cloudSea.add(s)}
+// Floating lanterns
+const lanternGroup=new THREE.Group();scene.add(lanternGroup);const lanterns=[];for(let i=0;i<24;i++){const g=new THREE.Group();const bulb=new THREE.Mesh(new THREE.SphereGeometry(.23,8,8),new THREE.MeshBasicMaterial({color:0xffd98a}));g.add(bulb);const glow=new THREE.PointLight(0xffc66d,1.4,8);g.add(glow);g.position.set((Math.random()-.5)*54,8+Math.random()*25,(Math.random()-.5)*54);lanternGroup.add(g);lanterns.push(g)}
+// Birds
+const birdGroup=new THREE.Group();scene.add(birdGroup);const birds=[];for(let i=0;i<14;i++){const g=new THREE.Group();const wingMat=new THREE.MeshBasicMaterial({color:0x344c55});const l=new THREE.Mesh(new THREE.ConeGeometry(.18,1.1,3),wingMat);l.rotation.z=Math.PI/2;l.position.x=-.45;const r=l.clone();r.position.x=.45;r.rotation.z=-Math.PI/2;g.add(l,r);g.position.set((Math.random()-.5)*70,20+Math.random()*35,(Math.random()-.5)*70);birdGroup.add(g);birds.push(g)}
+let paused=false,wind=0.38,cloudAmount=.72,waterFlow=1,clock=new THREE.Clock();
+function setTime(v){const t=v/100;const col=new THREE.Color().setHSL(.56-t*.06,.32,.74-t*.24);scene.background=col;scene.fog.color.copy(col);sun.color.setHSL(.11-t*.07,.55,.8);sun.intensity=1.2+2.8*(1-Math.abs(t-.32));sun.position.set(-70+140*t,35+55*Math.sin(t*Math.PI),35);renderer.toneMappingExposure=1.0+.35*(1-Math.abs(t-.3));document.getElementById('timeVal').textContent=t<.18?'Dawn':t<.42?'Golden hour':t<.7?'Afternoon':t<.88?'Dusk':'Moonrise'}
+function setClouds(v){cloudAmount=v/100;cloudClusters.forEach((g,i)=>{g.visible=(i/30)<.35+cloudAmount*.65});cloudSea.visible=v>5;document.getElementById('cloudVal').textContent=v+'%'}
+function setWind(v){wind=v/100;document.getElementById('windVal').textContent=v<20?'Still':v<55?'Gentle':v<80?'Breezy':'Strong'}
+document.getElementById('time').addEventListener('input',e=>setTime(+e.target.value));document.getElementById('clouds').addEventListener('input',e=>setClouds(+e.target.value));document.getElementById('wind').addEventListener('input',e=>setWind(+e.target.value));document.getElementById('water').addEventListener('input',e=>{waterFlow=+e.target.value/100;document.getElementById('waterVal').textContent=e.target.value+'%'});
+document.getElementById('orbit').onchange=e=>controls.autoRotate=e.target.checked;document.getElementById('haze').onchange=e=>scene.fog.density=e.target.checked?.008:0;document.getElementById('lanterns').onchange=e=>lanternGroup.visible=e.target.checked;
+document.getElementById('closePanel').onclick=()=>document.getElementById('panel').classList.add('closed');document.getElementById('panelOpen').onclick=()=>document.getElementById('panel').classList.remove('closed');
+document.getElementById('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Resume motion':'Pause motion'};
+document.getElementById('reset').onclick=()=>{camera.position.set(64,43,72);controls.target.set(0,16,0);controls.autoRotate=true;document.getElementById('orbit').checked=true};
+document.getElementById('topView').onclick=()=>{camera.position.set(0,105,.1);controls.target.set(0,10,0)};
+document.getElementById('cinema').onclick=()=>{camera.position.set(95,32,8);controls.target.set(0,14,0);controls.autoRotate=true;document.getElementById('orbit').checked=true};
+setTime(28);setClouds(72);setWind(38);
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;if(!paused){cloudClusters.forEach((g,i)=>{g.position.x+=dt*wind*(.35+(i%3)*.1);if(g.position.x>130)g.position.x=-130});lanterns.forEach((g,i)=>{g.position.y+=Math.sin(t*.8+i)*dt*.18;g.position.x+=Math.sin(t*.25+i)*dt*wind*.6});birds.forEach((g,i)=>{g.position.x+=dt*(1.8+wind*2);g.position.z+=Math.sin(t*.5+i)*dt*.8;if(g.position.x>100)g.position.x=-100});waterfallGroup.children.forEach((o,i)=>{if(o.isPoints){o.position.y=Math.sin(t*1.3+i)*.5; o.material.opacity=.25+.18*Math.sin(t*2+i)}else{o.material.opacity=.45+.2*Math.sin(t*2+i);o.scale.y=.98+.02*Math.sin(t*3+i)}});treeGroup.rotation.y=Math.sin(t*.2)*wind*.012}controls.update();renderer.render(scene,camera)}
+animate();setTimeout(()=>document.getElementById('loading').classList.add('hide'),800);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
