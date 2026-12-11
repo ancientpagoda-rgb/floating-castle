@@ -87,52 +87,65 @@ tower(-11,-9,1.08);tower(11,-9,1.08);tower(-11,9,1.08);tower(11,9,1.08);tower(0,
 // Curtain walls and crenellations
 const wallY=baseY+7.1;box(island,21,7,1.2,stone,0,wallY,-10);box(island,21,7,1.2,stone,0,wallY,10);box(island,1.2,7,20,stone,-10,wallY,0);box(island,1.2,7,20,stone,10,wallY,0);
 for(let i=-9;i<=9;i+=2){box(island,.8,1,.9,stoneLight,i,wallY+4,-10);box(island,.8,1,.9,stoneLight,i,wallY+4,10);box(island,.9,1,.8,stoneLight,-10,wallY+4,i);box(island,.9,1,.8,stoneLight,10,wallY+4,i)}
-// Climbing ivy: branching stems and waxy leaves across old masonry
+// Sparse climbing ivy: fewer main stems, with fine side branches
 const ivyGroup=new THREE.Group();island.add(ivyGroup);
-const ivyStemMat=mat(0x405d36),ivyLeafMats=[mat(0x315b35),mat(0x47743d),mat(0x64894a),mat(0x789454)];
+const ivyStemMat=mat(0x405d36),ivyBranchMat=mat(0x49683a);
+const ivyLeafMats=[mat(0x315b35),mat(0x47743d),mat(0x64894a),mat(0x789454)];
 const ivyLeafGeo=new THREE.SphereGeometry(1,7,5);
 function ivyLeaf(x,y,z,angle,scale=1){
  const leaf=new THREE.Mesh(ivyLeafGeo,ivyLeafMats[Math.floor(Math.random()*ivyLeafMats.length)]);
- leaf.position.set(x,y,z);leaf.scale.set(.34*scale,.075*scale,.19*scale);
+ leaf.position.set(x,y,z);leaf.scale.set(.29*scale,.065*scale,.16*scale);
  leaf.rotation.set((Math.random()-.5)*.8,angle,(Math.random()-.5)*.65);
- leaf.castShadow=true;ivyGroup.add(leaf);
+ ivyGroup.add(leaf);
+}
+function vinePoint(face,offset,start,y,sway){
+ if(face==='front'||face==='back')return new THREE.Vector3(start+sway,y,offset);
+ return new THREE.Vector3(offset,y,start+sway);
 }
 function climbingVine(face,offset,base,height,length,count){
  for(let v=0;v<count;v++){
-  const start=-length/2+(v+.5)*length/count+(Math.random()-.5)*1.2;
-  const pts=[];const steps=15;const phase=Math.random()*6.28;
+  const start=-length/2+(v+.5)*length/count+(Math.random()-.5)*1.4;
+  const phase=Math.random()*6.28,steps=18,pts=[];
   for(let j=0;j<=steps;j++){
-   const t=j/steps,y=base+t*height;
-   const sway=Math.sin(t*10+phase)*(.35+t*.3)+Math.sin(t*23+phase)*.12;
-   let x,z;
-   if(face==='front'){x=start+sway;z=offset}
-   else if(face==='back'){x=start+sway;z=offset}
-   else if(face==='left'){x=offset;z=start+sway}
-   else{x=offset;z=start+sway}
-   pts.push(new THREE.Vector3(x,y,z));
+   const t=j/steps;
+   const sway=Math.sin(t*9+phase)*(.28+t*.26)+Math.sin(t*21+phase)*.09;
+   pts.push(vinePoint(face,offset,start,base+t*height,sway));
   }
   const curve=new THREE.CatmullRomCurve3(pts);
-  ivyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve,48,.055,5,false),ivyStemMat));
-  for(let j=2;j<steps;j++){
+  ivyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve,42,.045,5,false),ivyStemMat));
+  // Two or three thin lateral branches grow from each climbing stem.
+  const branchCount=2+(v%2);
+  for(let b=0;b<branchCount;b++){
+   const t=.25+b*.24+(Math.random()-.5)*.07;
+   const p=curve.getPoint(t),side=(b%2?1:-1);
+   const reach=.8+Math.random()*.8,up=.65+Math.random()*.75;
+   const bend=curve.getPoint(Math.min(.98,t+.09));
+   const q=new THREE.Vector3(p.x+(face==='front'||face==='back'?side*reach:side*.08),
+    p.y+up,p.z+(face==='left'||face==='right'?side*reach:side*.08));
+   const mid=p.clone().lerp(q,.55);mid.x+=(face==='front'||face==='back'?side*.18:0);mid.z+=(face==='left'||face==='right'?side*.18:0);
+   const branch=new THREE.CatmullRomCurve3([p,mid,q]);
+   ivyGroup.add(new THREE.Mesh(new THREE.TubeGeometry(branch,10,.025,4,false),ivyBranchMat));
+   ivyLeaf(q.x,q.y,q.z,Math.random()*6.28,.8);
+   const leafP=branch.getPoint(.58);
+   ivyLeaf(leafP.x,leafP.y,leafP.z,Math.random()*6.28,.68);
+  }
+  // Keep leaves in small, irregular groups instead of covering the whole wall.
+  for(let j=3;j<steps;j+=4){
+   if(Math.random()>.72)continue;
    const p=curve.getPoint(j/steps);
-   for(let side of [-1,1]){
-    const dx=face==='front'||face==='back'?side*.25:0;
-    const dz=face==='left'||face==='right'?side*.25:0;
-    ivyLeaf(p.x+dx,p.y+(Math.random()-.5)*.28,p.z+dz,Math.random()*6.28,.72+Math.random()*.55);
-   }
+   ivyLeaf(p.x+(Math.random()-.5)*.22,p.y+(Math.random()-.5)*.18,p.z+(Math.random()-.5)*.12,Math.random()*6.28,.72);
   }
  }
 }
-// Curtain walls: ivy climbs the outer faces and spills over the parapets
-climbingVine('front',10.67,baseY+3.8,8,19,12);
-climbingVine('back',-10.67,baseY+3.8,8,19,10);
-climbingVine('left',-10.67,baseY+3.8,8,18,9);
-climbingVine('right',10.67,baseY+3.8,8,18,9);
-// Keep walls, with thicker patches around windows and corners
-climbingVine('front',7.66,baseY+4,13,15,9);
-climbingVine('back',-7.66,baseY+4,13,15,7);
-climbingVine('left',-8.66,baseY+4,13,14,6);
-climbingVine('right',8.66,baseY+4,13,14,6);
+// A few separated growth patches leave plenty of bare stone visible.
+climbingVine('front',10.67,baseY+3.8,8,19,5);
+climbingVine('back',-10.67,baseY+3.8,8,19,4);
+climbingVine('left',-10.67,baseY+3.8,8,18,3);
+climbingVine('right',10.67,baseY+3.8,8,18,3);
+climbingVine('front',7.66,baseY+4,13,15,4);
+climbingVine('back',-7.66,baseY+4,13,15,3);
+climbingVine('left',-8.66,baseY+4,13,14,2);
+climbingVine('right',8.66,baseY+4,13,14,2);
 // Gatehouse and arched entrance
 box(island,6,7,3,stone,0,wallY,10.5);box(island,7,1,3.5,stoneLight,0,wallY+4,10.5);box(island,2.3,4.3,.3,darkWindow,0,wallY-1,12.05);
 box(island,7,.45,5,stoneDark,0,baseY+3.2,14);for(let i=0;i<5;i++)box(island,.22,.22,4,gold,-2+i,baseY+3.5,14);
